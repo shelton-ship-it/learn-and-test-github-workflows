@@ -106,6 +106,9 @@ class GenericAdapter:
         """Que caminhos são candidatos a ligação de item no modo automático (omissão: um só segmento, tipo /titulo-do-item/)."""
         return len(segs) == 1 and segs[0].lower() not in self.RESERVED and not segs[0].lower().startswith('wp-') and len(segs[0]) >= 4
 
+    def _skip_link(self, a):
+        return False
+
     def _auto_entries(self, response):
         sel = Selector(text=response.text)
         host = self._host(response.url)
@@ -116,7 +119,7 @@ class GenericAdapter:
                 continue
             url = urllib.parse.urljoin(response.url, href)
             u = urllib.parse.urlsplit(url)
-            if self._host(url) != host or u.query:
+            if self._host(url) != host or u.query or self._skip_link(a):
                 continue
             segs = [x for x in u.path.split('/') if x]
             if not self._aceita_path(segs):

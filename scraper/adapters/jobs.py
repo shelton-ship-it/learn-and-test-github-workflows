@@ -13,6 +13,7 @@ import urllib.parse
 from parsel import Selector
 
 from .. import classify_vagas
+from ..extract import _in_chrome
 from ..jobs_extract import anexos, content_hash, corpo, jobposting, ld_nodes, parse_iso_ms
 from .generic import GenericAdapter
 
@@ -24,8 +25,49 @@ class JobsAdapter(GenericAdapter):
     DATA_PATH = re.compile(r'^\d{4}/\d{2}/[^/]+\.html?$')            # Blogger: /2026/11/titulo.html
     split_entries = staticmethod(classify_vagas.split_entries)
 
+    # Menus, áreas de empresa/candidato, taxonomias e listagens: nunca são o anúncio.
+    NAO_VAGA = {'suporte', 'empregadores', 'empregador', 'gestao', 'enviar', 'candidaturas', 'candidatura', 'candidatos', 'candidato', 'painel',
+                'empresas', 'empresa', 'artigos', 'artigo', 'blog', 'noticias', 'conta', 'minha-conta', 'perfil', 'registo', 'registar', 'registro',
+                'entrar', 'sair', 'pesquisa', 'pesquisar', 'procurar', 'filtro', 'alertas', 'planos', 'precos', 'servicos', 'parceiros', 'ajuda',
+                'localizacao', 'localizacoes', 'provincias', 'provincia', 'sectores', 'setores', 'sector', 'setor', 'industrias', 'cv', 'cvs',
+                'recrutamento-e-selecao', 'cursos', 'formacao', 'eventos', 'newsletter', 'rss', 'amp', 'comment', 'comentarios', 'cdn-cgi',
+                'wp-login.php', 'xmlrpc.php', 'en', 'pt', 'home', 'inicio'}
+    PREFIXOS_VAGA = {'vaga', 'vagas', 'emprego', 'empregos', 'job', 'jobs', 'oferta', 'ofertas', 'anuncio', 'anuncios', 'concurso', 'concursos',
+                     'recrutamento', 'carreira', 'carreiras', 'careers', 'oportunidade', 'oportunidades', 'offer', 'offers', 'jobdetails', 'detalhe'}
+
+    def _skip_link(self, a):
+        return _in_chrome(a)                                            # menu/cabeçalho/rodapé/barra lateral não são vagas
+
     def _aceita_path(self, segs):
-        return bool(self.DATA_PATH.match('/'.join(segs))) or super()._aceita_path(segs)
+        """Caminhos candidatos a anúncio: /vaga/titulo/, /vagas/123-titulo, /2026/11/titulo.html, /titulo-com-varias-palavras/ …"""
+        if not segs or len(segs) > 4 or self.cfg.get('link_regex') and not re.search(self.cfg['link_regex'], '/' + '/'.join(segs)):
+            return False
+        low = [x.lower().removesuffix('.html').removesuffix('.htm') for x in segs]
+        if any(x in self.NAO_VAGA or x in self.RESERVED or x.startswith('wp-') or x in ('page', 'category', 'categoria', 'tag', 'author', 'autor') for x in low):
+            return False
+        if self.DATA_PATH.match('/'.join(segs)):
+            return True
+        last = low[-1]
+        if low[0] in self.PREFIXOS_VAGA and len(low) >= 2:
+            return len(last) >= 3 and last not in self.PREFIXOS_VAGA
+        # slug "de título": 3+ palavras (2+ hífens) — afasta itens de menu de uma ou duas palavras
+        return last.count('-') >= 2 and len(last) >= 12
+
+    _PAG = re.compile(r'([?&](?:page|pg|paged|pagina|p)=)(\d+)', re.I)
+
+    def _auto_next(self, response):
+        n = super()._auto_next(response)
+        if n:
+            return n
+        sel = Selector(text=response.text)
+        m = self._PAG.search(response.url)
+        cur = int(m.group(2)) if m else 1
+        for a in sel.css('a[href]'):
+            url = urllib.parse.urljoin(response.url, a.attrib['href'])
+            pm = self._PAG.search(url)
+            if pm and self._host(url) == self._host(response.url) and int(pm.group(2)) == cur + 1 and urllib.parse.urlsplit(url).path == urllib.parse.urlsplit(response.url).path:
+                return url
+        return None
 
     # ── detalhe ──────────────────────────────────────────────────────────
     @staticmethod

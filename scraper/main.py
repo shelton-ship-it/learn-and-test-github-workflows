@@ -10,6 +10,11 @@ from .clients import WorkerClient
 from .crawler import CatalogSpider, Job, build_settings, finalize_sample
 
 
+def adapter_name_of(src):
+    """Fontes do tipo 'vagas' usam SEMPRE o adaptador 'jobs', mesmo registadas como 'generic' (o painel não envia adaptador)."""
+    return 'jobs' if (src.get('type') == 'vagas' or src.get('adapter') == 'jobs') else (src.get('adapter') or 'generic')
+
+
 def job_class(adapter_name):
     if adapter_name == 'jobs':
         from .jobs_job import JobsJob       # vagas: não usa magnets/thumbnails
@@ -45,7 +50,8 @@ def main():
     job = None
     spider = None
     try:
-        job = job_class(params['source'].get('adapter'))(params, job_id)
+        params['source']['adapter'] = adapter_name_of(params['source'])
+        job = job_class(params['source']['adapter'])(params, job_id)
         adapter = get_adapter(job.src['adapter'], job.cfg)
         print(f"[job] {job_id} {job.run_type} {job.src['host']} {job.src['type']}/{job.src['category']} retoma={bool(job.checkpoint)}")
         process = CrawlerProcess(build_settings(job))

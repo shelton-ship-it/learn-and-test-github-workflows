@@ -10,6 +10,8 @@ _URL_NAO_VAGA = [
     (r'(^|-)(politica|termos|privacidade|privacy|dmca)(-|$)', 'política/termos'),
     (r'(^|-)(como-(elaborar|fazer|escrever|preparar|montar|criar)|dicas?|modelo-de-(cv|carta|curriculo)|exemplos?-de-(cv|carta))(-|$)', 'tutorial/dicas'),
     (r'(^|-)(lista-de-(admitidos|aprovados|classificados|candidatos)|resultados?-d[eo]|convocatoria|convocados?|pauta)(-|$)', 'resultado/convocatória (não é vaga)'),
+    (r'^(vagas|empregos?|ofertas?)-(em|por|de|para)-[a-z-]+$', 'listagem por local/área (não é anúncio)'),
+    (r'^(todas-as-)?(vagas|empregos|ofertas)$|^(empregadores|empresas|candidaturas|candidatos|gestao|painel|enviar|suporte|artigos)$', 'área do site (não é anúncio)'),
     (r'(^|-)(bolsas?-de-estudo?|vagas-da-semana|vagas-abertas|ofertas-de-emprego-d[ae])(-|$)', 'bolsa/agregador'),
 ]
 _TITULO_NAO_VAGA = re.compile(r'\b(como (elaborar|fazer|escrever|preparar)|dicas? (para|de)|exemplos? de (cv|carta)|vagas (da|de|desta) semana|melhores vagas|lista de (admitidos|aprovados|classificados))\b')
