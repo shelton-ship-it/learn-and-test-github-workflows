@@ -36,7 +36,8 @@ def outcome(job, spider):
     if r == 'deadline':
         return 'partial', None
     if r in ('max_pages', 'max_items'):
-        return ('partial', None) if job.run_type == 'initial' else ('done', None)
+        # vagas: o limite da importação inicial é final (vagas antigas não interessam; a descoberta incremental trata das novas)
+        return ('partial', None) if (job.run_type == 'initial' and job.src.get('type') != 'vagas') else ('done', None)
     if r == 'cancelled':
         return 'failed', 'job cancelado/expirado no worker'
     if spider.finished:
