@@ -102,6 +102,10 @@ class GenericAdapter:
                     return int(t)
         return None
 
+    def _aceita_path(self, segs):
+        """Que caminhos são candidatos a ligação de item no modo automático (omissão: um só segmento, tipo /titulo-do-item/)."""
+        return len(segs) == 1 and segs[0].lower() not in self.RESERVED and not segs[0].lower().startswith('wp-') and len(segs[0]) >= 4
+
     def _auto_entries(self, response):
         sel = Selector(text=response.text)
         host = self._host(response.url)
@@ -115,7 +119,7 @@ class GenericAdapter:
             if self._host(url) != host or u.query:
                 continue
             segs = [x for x in u.path.split('/') if x]
-            if len(segs) != 1 or segs[0].lower() in self.RESERVED or segs[0].lower().startswith('wp-') or len(segs[0]) < 4:
+            if not self._aceita_path(segs):
                 continue
             cands.append((a, canonical(url)))
         if not cands:

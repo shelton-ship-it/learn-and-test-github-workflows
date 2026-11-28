@@ -10,6 +10,13 @@ from .clients import WorkerClient
 from .crawler import CatalogSpider, Job, build_settings, finalize_sample
 
 
+def job_class(adapter_name):
+    if adapter_name == 'jobs':
+        from .jobs_job import JobsJob       # vagas: não usa magnets/thumbnails
+        return JobsJob
+    return Job
+
+
 def outcome(job, spider):
     if job.fatal:
         return 'failed', job.fatal
@@ -38,7 +45,7 @@ def main():
     job = None
     spider = None
     try:
-        job = Job(params, job_id)
+        job = job_class(params['source'].get('adapter'))(params, job_id)
         adapter = get_adapter(job.src['adapter'], job.cfg)
         print(f"[job] {job_id} {job.run_type} {job.src['host']} {job.src['type']}/{job.src['category']} retoma={bool(job.checkpoint)}")
         process = CrawlerProcess(build_settings(job))
@@ -56,7 +63,7 @@ def main():
     sample = None
     if job and job.dry:
         try:
-            sample = finalize_sample(job, spider) if spider else job.sample
+            sample = (getattr(job, 'finalize', None) or (lambda sp: finalize_sample(job, sp)))(spider) if spider else job.sample
         except Exception as e:
             print(f'[job] falha ao compor a amostra: {e}')
             sample = job.sample

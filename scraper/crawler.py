@@ -81,6 +81,11 @@ def landing_problem(landing_url, source_url, sections):
 
 
 class Job:
+    uses_store = True                        # thumbnails (catálogo de filmes); o JobsJob de vagas desliga
+
+    def make_api(self):
+        return ApiClient()
+
     def __init__(self, params, job_id):
         self.job_id = job_id
         self.run_type = params['run_type']
@@ -96,8 +101,8 @@ class Job:
         self.deadline = self.started + DEADLINE_S
         self.worker = WorkerClient(params.get('worker_url'), os.environ.get('ADMIN_API_KEY', ''))
         self.dry = bool(self.opts.get('dry_run'))
-        self.api = None if self.dry else ApiClient()
-        self.store = None if self.dry else ThumbStore(job_id)
+        self.api = None if self.dry else self.make_api()
+        self.store = None if (self.dry or not self.uses_store) else ThumbStore(job_id)
         self.sample = ({'mode': 'configurado' if self.cfg.get('link_selector') else 'automatico', 'playwright': bool(self.opts.get('playwright')),
                         'pages': [], 'items': [], 'failures': [], 'diagnostics': {}, 'summary': {}, 'hints': []} if self.dry else None)
         self.counts = {'discovered': 0, 'new': 0, 'duplicates': 0, 'failures': 0, 'pages': 0, 'skipped': 0}
@@ -651,7 +656,7 @@ class CatalogSpider(scrapy.Spider):
         self.visited.add(response.url)
         entries = self.ad.list_entries(response)
         # Fase 1 da classificação: corta páginas institucionais/artigos ANTES de gastar pedidos de detalhe.
-        entries, dropped = split_entries(entries)
+        entries, dropped = getattr(self.ad, 'split_entries', split_entries)(entries)
         new_drop = [(e, why) for e, why in dropped if e.key not in j.ignored_keys]
         if new_drop:
             j.ignored_keys.update(e.key for e, _ in new_drop)
@@ -751,7 +756,7 @@ class CatalogSpider(scrapy.Spider):
     # ── detalhe ──────────────────────────────────────────────────────────
     def _buffer(self, entry, detail_url, rec, idx):
         self.job.buffer.append({'key': entry.key, 'detail_url': detail_url, 'section_url': self.sections[idx], 'magnets': rec['magnets'],
-                                'md': rec['metadata'], 'rank': entry.rank, 'labels': rec.get('labels') or {}, 'groups': rec.get('groups') or {}, 'thumb': rec['metadata'].get('thumb') or entry.thumb, 'title': entry.title})
+                                'md': rec['metadata'], 'rank': entry.rank, 'labels': rec.get('labels') or {}, 'groups': rec.get('groups') or {}, 'thumb': rec['metadata'].get('thumb') or entry.thumb, 'title': entry.title, 'rec': rec})
 
     async def parse_detail(self, response, entry, st):
         if self.job.dry and 'detail' not in self.job.sample['diagnostics']:
@@ -771,10 +776,10 @@ class CatalogSpider(scrapy.Spider):
             non_content = None
             if why_landing:
                 self.job.skip_non_content(entry.key, response.url, why_landing)
-            elif not rec['magnets']:
+            elif not getattr(self.ad, 'has_content', lambda r: bool(r['magnets']))(rec):
                 # Fase 2: sem magnets, só é "não-conteúdo" com evidência positiva (institucional/artigo); caso contrário é falha normal.
                 try:
-                    bad, why = page_verdict(response, rec['metadata'])
+                    bad, why = getattr(self.ad, 'page_verdict', page_verdict)(response, rec['metadata'])
                     non_content = why if bad else None
                 except Exception as e:
                     print(f'[classify] verdict falhou em {response.url}: {e}')

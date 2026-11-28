@@ -1,0 +1,303 @@
+{
+  "docs": [
+    {
+      "id": "requerimento",
+      "label": "Requerimento",
+      "curto": "Requerimento",
+      "tipo": "gerado",
+      "ficheiro": "Requerimento",
+      "descricao": "Pedido de admissão dirigido à entidade, já preenchido.",
+      "ordem": 10,
+      "aliases": [
+        "\\brequerimento\\b",
+        "pedido de admissao"
+      ]
+    },
+    {
+      "id": "honra",
+      "label": "Declaração sob compromisso de honra",
+      "curto": "Comp. de honra",
+      "tipo": "gerado",
+      "ficheiro": "Declaracao_Compromisso_de_Honra",
+      "descricao": "Declaração formal pronta a assinar.",
+      "ordem": 20,
+      "aliases": [
+        "compromisso de honra",
+        "declaracao de honra"
+      ]
+    },
+    {
+      "id": "carta",
+      "label": "Carta de apresentação",
+      "curto": "Carta",
+      "tipo": "gerado",
+      "ficheiro": "Carta_de_Apresentacao",
+      "descricao": "Carta de motivação escrita para esta vaga.",
+      "ordem": 30,
+      "aliases": [
+        "carta de apresentacao",
+        "carta de motivacao",
+        "carta de candidatura"
+      ]
+    },
+    {
+      "id": "cv",
+      "label": "Currículo (CV)",
+      "curto": "CV",
+      "tipo": "gerado",
+      "ficheiro": "Curriculo",
+      "descricao": "Currículo com os dados da vaga, num modelo à tua escolha.",
+      "ordem": 40,
+      "aliases": [
+        "curriculum( vitae)?",
+        "curriculo",
+        "\\bc\\.?v\\.?\\b"
+      ]
+    },
+    {
+      "id": "bi",
+      "label": "Bilhete de Identidade",
+      "curto": "BI",
+      "tipo": "scan",
+      "ficheiro": "BI",
+      "descricao": "Fotografa o BI (frente e verso) e recebe um PDF limpo.",
+      "ordem": 50,
+      "scan": {
+        "faces": [
+          "Frente",
+          "Verso"
+        ],
+        "dica": "Pousa o BI numa superfície plana, com boa luz e sem reflexos.",
+        "max": 2,
+        "layoutPadrao": "duas"
+      },
+      "aliases": [
+        "bilhete de identidade",
+        "\\bb\\.?\\s?i\\.?\\b",
+        "documento de identificacao",
+        "cartao de identificacao"
+      ]
+    },
+    {
+      "id": "certidao_nascimento",
+      "label": "Certidão de nascimento",
+      "curto": "Cert. nascimento",
+      "tipo": "scan",
+      "ficheiro": "Certidao_de_Nascimento",
+      "descricao": "Certidão narrativa de nascimento digitalizada.",
+      "ordem": 55,
+      "scan": {
+        "dica": "Uma fotografia por página, com o carimbo e a assinatura visíveis.",
+        "max": 3,
+        "layoutPadrao": "pagina",
+        "multi": true
+      },
+      "aliases": [
+        "certidao[a-z ]{0,30}nascimento",
+        "assento de nascimento",
+        "certidao narrativa"
+      ]
+    },
+    {
+      "id": "nuit",
+      "label": "NUIT",
+      "curto": "NUIT",
+      "tipo": "scan",
+      "ficheiro": "NUIT",
+      "descricao": "Imagem do cartão/documento do NUIT em PDF.",
+      "ordem": 60,
+      "scan": {
+        "dica": "Fotografa o cartão ou o documento onde aparece o número do NUIT.",
+        "max": 2,
+        "layoutPadrao": "pagina",
+        "multi": true
+      },
+      "aliases": [
+        "\\bnuit\\b",
+        "numero unico de identificacao tributaria"
+      ]
+    },
+    {
+      "id": "certificado",
+      "label": "Certificado de habilitações",
+      "curto": "Certificado",
+      "tipo": "scan",
+      "ficheiro": "Certificado_de_Habilitacoes",
+      "descricao": "Certificado ou diploma (uma ou mais páginas).",
+      "ordem": 70,
+      "scan": {
+        "dica": "Uma fotografia por página. Mantém o documento inteiro dentro do enquadramento.",
+        "max": 6,
+        "layoutPadrao": "pagina",
+        "multi": true
+      },
+      "aliases": [
+        "certificado de habilitac",
+        "habilitacoes literarias",
+        "\\bdiploma\\b",
+        "certificado (do|de) (ensino|nivel)"
+      ]
+    },
+    {
+      "id": "registo",
+      "label": "Registo criminal",
+      "curto": "Reg. criminal",
+      "tipo": "scan",
+      "ficheiro": "Registo_Criminal",
+      "descricao": "Certificado de registo criminal digitalizado.",
+      "ordem": 80,
+      "scan": {
+        "dica": "Uma fotografia por página.",
+        "max": 3,
+        "layoutPadrao": "pagina",
+        "multi": true
+      },
+      "aliases": [
+        "registo criminal",
+        "certificado de registo criminal"
+      ]
+    },
+    {
+      "id": "atestado",
+      "label": "Atestado médico / aptidão física",
+      "curto": "Atestado",
+      "tipo": "scan",
+      "ficheiro": "Atestado_Medico",
+      "descricao": "Atestado médico ou de aptidão física digitalizado.",
+      "ordem": 90,
+      "scan": {
+        "dica": "Uma fotografia por página.",
+        "max": 3,
+        "layoutPadrao": "pagina",
+        "multi": true
+      },
+      "aliases": [
+        "atestado medico",
+        "aptidao fisica",
+        "atestado de aptidao",
+        "sanidade mental"
+      ]
+    },
+    {
+      "id": "militar",
+      "label": "Situação militar",
+      "curto": "Sit. militar",
+      "tipo": "scan",
+      "ficheiro": "Situacao_Militar",
+      "descricao": "Comprovativo da situação perante o serviço militar obrigatório.",
+      "ordem": 95,
+      "scan": {
+        "dica": "Uma fotografia por página.",
+        "max": 3,
+        "layoutPadrao": "pagina",
+        "multi": true
+      },
+      "aliases": [
+        "recenseamento militar",
+        "servico militar",
+        "situacao militar",
+        "documento militar",
+        "cartao militar"
+      ]
+    },
+    {
+      "id": "carta_conducao",
+      "label": "Carta de condução",
+      "curto": "Carta cond.",
+      "tipo": "scan",
+      "ficheiro": "Carta_de_Conducao",
+      "descricao": "Carta de condução (frente e verso).",
+      "ordem": 100,
+      "scan": {
+        "faces": [
+          "Frente",
+          "Verso"
+        ],
+        "dica": "Fotografa as duas faces da carta.",
+        "max": 2,
+        "layoutPadrao": "duas"
+      },
+      "aliases": [
+        "carta de conducao",
+        "licenca de conducao"
+      ]
+    },
+    {
+      "id": "nib",
+      "label": "NIB bancário",
+      "curto": "NIB",
+      "tipo": "scan",
+      "ficheiro": "NIB",
+      "descricao": "Comprovativo do NIB da conta bancária.",
+      "ordem": 105,
+      "scan": {
+        "dica": "Fotografa o documento do banco onde aparece o NIB.",
+        "max": 2,
+        "layoutPadrao": "pagina",
+        "multi": true
+      },
+      "aliases": [
+        "\\bnib\\b",
+        "numero de identificacao bancaria"
+      ]
+    },
+    {
+      "id": "bairro",
+      "label": "Declaração do bairro",
+      "curto": "Decl. bairro",
+      "tipo": "scan",
+      "ficheiro": "Declaracao_do_Bairro",
+      "descricao": "Declaração emitida pela estrutura do teu bairro, digitalizada.",
+      "ordem": 96,
+      "scan": {
+        "dica": "Pede a declaração na estrutura do bairro (secretário). Uma fotografia por página.",
+        "max": 2,
+        "layoutPadrao": "pagina",
+        "multi": true
+      },
+      "aliases": [
+        "declaracao do bairro",
+        "declaracao de bairro",
+        "declaracao de residencia do bairro",
+        "atestado de residencia do bairro"
+      ]
+    },
+    {
+      "id": "ipa",
+      "label": "Senha de IPA (Imposto Pessoal Autárquico)",
+      "curto": "Senha IPA",
+      "tipo": "scan",
+      "ficheiro": "Senha_IPA",
+      "descricao": "Senha/comprovativo do Imposto Pessoal Autárquico, digitalizado.",
+      "ordem": 97,
+      "scan": {
+        "dica": "Fotografa a senha de IPA inteira, com os dados legíveis.",
+        "max": 2,
+        "layoutPadrao": "pagina",
+        "multi": true
+      },
+      "aliases": [
+        "\\bipa\\b",
+        "imposto pessoal autarquico",
+        "senha de ipa",
+        "senha do ipa"
+      ]
+    },
+    {
+      "id": "outro",
+      "label": "Outro documento",
+      "curto": "Outro",
+      "tipo": "scan",
+      "ficheiro": "Documento",
+      "descricao": "Qualquer outro documento pedido na vaga.",
+      "ordem": 999,
+      "scan": {
+        "dica": "Uma fotografia por página.",
+        "max": 8,
+        "layoutPadrao": "pagina",
+        "multi": true
+      },
+      "aliases": []
+    }
+  ]
+}

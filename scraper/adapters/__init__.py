@@ -1,6 +1,7 @@
 from .generic import GenericAdapter
+from .jobs import JobsAdapter
 
-REGISTRY = {'generic': GenericAdapter}
+REGISTRY = {'generic': GenericAdapter, 'jobs': JobsAdapter}
 
 
 def get_adapter(name, cfg):

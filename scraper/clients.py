@@ -7,7 +7,7 @@ import urllib.request
 
 
 # A Cloudflare bloqueia (403, código 1010) o User-Agent por omissão do urllib ("Python-urllib/x"); sem isto o worker recusa o scraper.
-UA = 'Mozilla/5.0 (compatible; HDtorrentCatalog/1.0)'
+UA = 'Mozilla/5.0 (compatible; DespachanteVagasBot/1.0)'
 
 
 def _call(method, url, key_header, key, payload=None, timeout=60, retries=4, retry_on=(429,)):
@@ -50,6 +50,10 @@ class WorkerClient:
     def resolve(self, source_id, items):
         return self._p('/seen/resolve', {'source_id': source_id, 'items': items})['items']
 
+    def resolve_doc(self, source_id, items):
+        """Vagas: por content_key + hash do texto -> {'estado': 'new'|'changed'|'unchanged', ...} (ver /seen/resolve-doc no worker)."""
+        return self._p('/seen/resolve-doc', {'source_id': source_id, 'items': items})['items']
+
     def commit(self, source_id, job_id, items):
         return self._p('/seen/commit', {'source_id': source_id, 'job_id': job_id, 'items': items})
 
@@ -84,3 +88,13 @@ class ApiClient:
     def register(self, entries):
         return _call('POST', f'{self.base}/api/pipeline/register', 'X-API-Key', self.key, {'entries': entries},
                      timeout=90, retries=5)
+
+
+class VagasApi(ApiClient):
+    """API do despachante (Next/Turso): POST /api/pipeline/vagas e GET /api/pipeline/catalogo, mesma X-API-Key."""
+
+    def register_vagas(self, entries):
+        return _call('POST', f'{self.base}/api/pipeline/vagas', 'X-API-Key', self.key, {'entries': entries}, timeout=90, retries=5)
+
+    def catalogo(self):
+        return _call('GET', f'{self.base}/api/pipeline/catalogo', 'X-API-Key', self.key, None, timeout=30, retries=3)
