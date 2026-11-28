@@ -15,7 +15,7 @@ from parsel import Selector
 from .. import classify_vagas
 from ..extract import _in_chrome
 from ..jobs_extract import anexos, content_hash, corpo, jobposting, ld_nodes, parse_iso_ms
-from .generic import GenericAdapter
+from .generic import Entry, GenericAdapter, canonical
 
 _TITULO_CSS = ('h1.post-title', 'h1.entry-title', '.post-title', 'h1')
 
@@ -36,6 +36,8 @@ class JobsAdapter(GenericAdapter):
                      'recrutamento', 'carreira', 'carreiras', 'careers', 'oportunidade', 'oportunidades', 'offer', 'offers', 'jobdetails', 'detalhe'}
 
     def _skip_link(self, a):
+        if self.cfg.get('allow_chrome'):                                # temas WordPress que põem a lista de vagas num "widget"
+            return False
         return _in_chrome(a)                                            # menu/cabeçalho/rodapé/barra lateral não são vagas
 
     def _aceita_path(self, segs):
@@ -53,7 +55,45 @@ class JobsAdapter(GenericAdapter):
         # slug "de título": 3+ palavras (2+ hífens) — afasta itens de menu de uma ou duas palavras
         return last.count('-') >= 2 and len(last) >= 12
 
-    _PAG = re.compile(r'([?&](?:page|pg|paged|pagina|p)=)(\d+)', re.I)
+
+    def _auto_entries(self, response):
+        """Com `link_regex` configurado o utilizador manda: toda a ligação interna cujo caminho case com o regex é uma vaga
+        (sem filtro de repetição nem de menus). Sem ele, descoberta automática + diagnóstico nos logs."""
+        rx = self.cfg.get('link_regex')
+        sel = Selector(text=response.text)
+        host = self._host(response.url)
+        todas = [a for a in sel.root.iter('a') if (a.get('href') or '').strip()]
+        if not rx:
+            ent = super()._auto_entries(response)
+            print(f'[descoberta] {len(todas)} ligações na página, {len(ent)} aceites (modo automático)')
+            return ent
+        crx = re.compile(rx)
+        by_url = {}
+        for a in todas:
+            href = a.get('href').strip()
+            if href.startswith(('#', 'javascript:', 'mailto:', 'tel:')):
+                continue
+            url = urllib.parse.urljoin(response.url, href)
+            u = urllib.parse.urlsplit(url)
+            if self._host(url) != host or not crx.search(u.path):
+                continue
+            url = canonical(urllib.parse.urlunsplit((u.scheme, u.netloc, u.path, '', '')))
+            text = re.sub(r'\s+', ' ', ' '.join(a.itertext())).strip()
+            cur = by_url.get(url)
+            if cur is None:
+                by_url[url] = Entry(key=url, url=url, title=(a.get('title') or text or None) and (a.get('title') or text)[:300])
+            elif text and not cur.title:
+                cur.title = text[:300]
+        print(f'[descoberta] {len(todas)} ligações na página, {len(by_url)} casam com link_regex {rx!r}'
+              + (f" (o HTML tem {response.text.count('/vaga/')} ocorrências de '/vaga/')" if '/vaga/' in rx else ''))
+        return list(by_url.values())
+
+    def next_page(self, response):
+        if self.cfg.get('next_selector'):
+            return super().next_page(response)
+        return self._auto_next(response)
+
+    _PAG = re.compile(r'([?&](?:jobs_page|page|pg|paged|pagina)=)(\d+)', re.I)
 
     def _auto_next(self, response):
         n = super()._auto_next(response)
