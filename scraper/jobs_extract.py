@@ -334,5 +334,8 @@ def entidade_do_texto(title, text, cfg_entidade=None):
 
 
 def sigla_de(entidade):
+    par = re.search(r'\(([A-ZÀ-Ý]{2,8})\)', entidade or '')
+    if par:                                   # "Autoridade Tributária de Moçambique (AT)" -> AT
+        return par.group(1)
     ws = [w for w in re.findall(r'[A-Za-zÀ-ÿ]+', entidade or '') if w.lower() not in _STOP]
     return ''.join(w[0].upper() for w in ws)[:6] if len(ws) > 1 else (ws[0][:6].upper() if ws else '')

@@ -4,6 +4,7 @@ CATÁLOGO (ids canónicos). Acontece uma vez, aqui, antes de qualquer cliente ve
 Camada 1 (este ficheiro): regras determinísticas + aliases do catálogo. Cada documento leva a `citacao` (linha literal do
 aviso) para revisão e auditoria. O que nenhum alias reconhece vai em `desconhecidos` -> fila de aliases na API.
 """
+import html
 import json
 import re
 from pathlib import Path
@@ -140,6 +141,7 @@ def montar_entrada(*, fonte_id, url, key, hash_, texto, titulo, cat, cfg=None, j
     e baixa a confiança (a API deixa em revisão)."""
     cfg = cfg or {}
     avisos = []
+    titulo = html.unescape(titulo or '').strip()            # "&#8211;" nunca chega ao catálogo
     tv = tipo_da_vaga(f'{titulo}\n{texto}', cfg.get('kind_hint'))
     if tv.get('sem_evidencia'):
         avisos.append('tipo (concurso/privada) sem evidência no texto: usado o configurado/omissão')
