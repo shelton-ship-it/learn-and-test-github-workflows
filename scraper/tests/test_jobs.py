@@ -144,3 +144,24 @@ def test_canal_portal_com_as_formulacoes_reais_da_AT_e_da_Matola():
         assert canal_do_texto(txt)['canal'] == 'portal', txt
     assert canal_do_texto("Enviar a candidatura por via electrónica para rh@entidade.co.mz")['canal'] == 'email'   # o email continua a ter prioridade
     assert canal_do_texto("Entregar os documentos na recepção.")['canal'] != 'portal'
+
+
+def test_dados_completos_do_aviso_vao_para_o_site():
+    """Descrição, requisitos e funções seguem na entrada: o site mostra a vaga inteira, sem mandar ninguém ao site de origem."""
+    html = fx.pagina('Empresa Exemplo Lda procura Assistente Administrativo', fx.PRIVADA_BODY)
+    r = detalhe('https://site.co.mz/2026/11/assistente.html', html)
+    e, _ = montar_entrada(fonte_id='src_x', url='u', key='k', hash_=r['hash'], texto=r['texto'], titulo=r['titulo'], cat=CAT, host='site.co.mz')
+    v = e['vaga']
+    assert v['requisitos'] == ['12.ª classe ou equivalente', 'Experiência mínima de 1 ano'], v.get('requisitos')
+    assert 'procura Assistente Administrativo' in v['descricao'] and 'Curriculum Vitae' in v['descricao'] and 'Popular Posts' not in v['descricao']
+    assert 'funcoes' not in v                                            # o aviso não tem: não se inventa
+
+
+def test_requisitos_ditos_em_prosa_e_funcoes_em_lista():
+    from scraper.jobs_normalize import secoes_do_texto
+    at = secoes_do_texto('O aviso estabelece os requisitos de admissão: 12.ª classe para Técnicos Tributários.\nDocumentos necessários\n- Curriculum Vitae')
+    assert at['requisitos'] == ['12.ª classe para Técnicos Tributários'], at
+    f = secoes_do_texto('Funções\n- Atender clientes\n- Arquivar documentos\nRequisitos\n- 12.ª classe\nComo se candidatar\nEnvie o CV')
+    assert f['funcoes'] == ['Atender clientes', 'Arquivar documentos']      # pára no título seguinte
+    assert f['requisitos'] == ['12.ª classe']
+    assert secoes_do_texto('Sem nada de especial aqui.')['requisitos'] == []

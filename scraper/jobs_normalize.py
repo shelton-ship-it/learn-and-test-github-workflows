@@ -136,6 +136,60 @@ def extrair_docs(texto, cat):
     return {'docs': docs, 'desconhecidos': list(dict.fromkeys(desc))[:10], 'secao': bool(sec)}
 
 
+# ── dados completos do aviso: o site é a casa da vaga, ninguém deve ter de ir à página de origem para a perceber ──────────────
+_CAB_REQ = re.compile(r'^(requisitos?( de admissao| gerais| especificos| de candidatura| minimos| do candidato)?|perfil( do candidato| pretendido| desejado)?|habilitacoes( literarias| academicas)?( e experiencia)?|qualificacoes|condicoes de (admissao|candidatura)|o que (procuramos|exigimos))\b')
+_CAB_FUN = re.compile(r'^(principais )?(funcoes|responsabilidades|atribuicoes|tarefas|deveres)\b|^descricao d[ae]s? (funcoes|tarefas)|^o que (vai|vais|ira) fazer')
+_CAB_OUTRA = re.compile(r'^(documentos?\b|documentacao|como (se )?(candidat|submeter|apresent)|forma de|modo de|prazo|criterios?|metodo|observac|contactos?|local de|disposico|notas?\b|avaliac|selecc?ao|beneficios|oferecemos|sobre\b|descricao|requisitos?\b|perfil|habilitac|qualificac|condicoes|funcoes|responsabilidades|atribuicoes|tarefas|deveres|principais)')
+_PONTO = re.compile(r'^\s*(?:[-•*·]|\(?[a-z0-9]{1,2}[).]|\d+\s*[-–])\s+')
+_PROSA = {'req': re.compile(r'\brequisitos?\b[^:]{0,40}:\s*(\S.{3,350})$'), 'fun': re.compile(r'\b(funcoes|responsabilidades|atribuicoes)\b[^:]{0,40}:\s*(\S.{3,350})$')}
+
+
+def _item_limpo(l):
+    return _PONTO.sub('', l).strip(' \t;,.-•*·')[:400]
+
+
+def _lista_apos(linhas, cab, prosa, max_itens=40):
+    """Itens que seguem um título ("Requisitos", "Funções"…) até ao título seguinte. Também apanha a forma em prosa
+    "…os requisitos de admissão: 12.ª classe…" (o resto da linha, depois dos dois pontos, vale como um item)."""
+    for i, l in enumerate(linhas):
+        n = norm(l)
+        itens = []
+        if cab.match(n) and (len(l) <= 90 or ':' in l[:70]):
+            resto = l.split(':', 1)[1].strip() if ':' in l[:90] else ''
+            if len(resto) >= 4:
+                itens.append(_item_limpo(resto))
+        elif len(l) <= 420 and prosa.search(n) and ':' in l:
+            it = _item_limpo(l.split(':', 1)[1])
+            if it:
+                return [it]
+            continue
+        else:
+            continue
+        for lj in linhas[i + 1:i + 41]:
+            nj = norm(lj)
+            if not _PONTO.match(lj) and _CAB_OUTRA.match(nj) and len(lj) <= 90:
+                break
+            if not _PONTO.match(lj) and len(lj) > 300 and itens:
+                break                                   # um parágrafo longo depois de uma lista já é outra coisa
+            it = _item_limpo(lj)
+            if len(it) >= 3:
+                itens.append(it)
+            if len(itens) >= max_itens:
+                break
+        itens = [x for x in itens if x]
+        if itens:
+            return itens[:max_itens]
+    return []
+
+
+def secoes_do_texto(texto, max_descricao=20000):
+    """-> {'descricao': texto limpo do aviso (um parágrafo por linha), 'requisitos': [...], 'funcoes': [...]}. Só o que o aviso diz:
+    nada é inventado, e o que não se reconhece fica fora (a descrição completa cobre tudo o resto)."""
+    linhas = [re.sub(r'[ \t]+', ' ', l).strip() for l in (texto or '').replace('\r', '').split('\n')]
+    linhas = [l for l in linhas if l]
+    return {'descricao': '\n'.join(linhas)[:max_descricao], 'requisitos': _lista_apos(linhas, _CAB_REQ, _PROSA['req']), 'funcoes': _lista_apos(linhas, _CAB_FUN, _PROSA['fun'])}
+
+
 def montar_entrada(*, fonte_id, url, key, hash_, texto, titulo, cat, cfg=None, jp=None, publicado_ms=None, site_nome=None, host=None):
     """Monta a entrada de /api/pipeline/vagas e uma lista de avisos para a sonda. Nunca inventa: o que não se sabe fica por preencher
     e baixa a confiança (a API deixa em revisão)."""
@@ -207,6 +261,10 @@ def montar_entrada(*, fonte_id, url, key, hash_, texto, titulo, cat, cfg=None, j
         vaga['prazo'] = (pr['trecho'] or 'Ver o aviso')[:300] if pr['tipo'] else 'Ver o aviso'
     if notas:
         vaga['notas'] = ' '.join(notas)[:1000]
+    sec = secoes_do_texto(texto)
+    for k in ('descricao', 'requisitos', 'funcoes'):
+        if sec[k]:
+            vaga[k] = sec[k]
 
     entrada = {'fonte_id': fonte_id, 'content_key': key, 'url': url, 'hash': hash_, 'confianca': conf, 'origem': 'regras',
                'desconhecidos': ex['desconhecidos'], 'vaga': vaga}
