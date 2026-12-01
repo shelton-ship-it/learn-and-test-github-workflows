@@ -174,3 +174,68 @@ def test_hash_inclui_a_versao_do_extractor():
     assert jx.EXTRATOR_VERSAO and r['hash'] != sem_versao                   # a versão faz parte do hash
     assert r['hash'] == jx.content_hash(f"{jx.EXTRATOR_VERSAO}\n{r['titulo']}\n{r['texto']}")
     assert r['hash'] == detalhe(AT_URL, at_html())['hash']                   # e continua estável para o mesmo anúncio
+
+
+# ── regressão: HTML cru nas vagas ────────────────────────────────────────────────────────────────────────────────────
+import html as _h
+import json as _json
+
+from scraper.texto_limpo import limpar_linha, limpar_texto, tem_html
+
+_SUJEIRA = ('<', '>', '&#', '&lt;', '&amp;', 'code-block', 'cais-social', 'ai-viewport', 'data-code', 'CONTENT END', '.cais', 'font-family', 'WhatsApp', 'Telegram', 'Receba novas vagas')
+
+
+def _ld(desc):
+    return '<script type="application/ld+json">' + _json.dumps({'@type': 'JobPosting', 'title': 'Supervisor de Limpeza', 'datePosted': '2026-11-20', 'validThrough': '2026-12-04',
+                                                                'hiringOrganization': {'name': 'Imovisa'}, 'description': desc}) + '</script>'
+
+
+def test_limpar_texto_cobre_html_literal_e_codificado():
+    esperado = limpar_texto(fx.IMOVISA_HTML)
+    for variante in (fx.IMOVISA_HTML, _h.escape(fx.IMOVISA_HTML, quote=False), _h.escape(_h.escape(fx.IMOVISA_HTML, quote=False), quote=False)):
+        assert limpar_texto(variante) == esperado                       # literal, 1× e 2× codificado dão o mesmo texto
+    for lixo in _SUJEIRA:
+        assert lixo not in esperado, lixo
+    assert '“ Você pode ser quem precisamos´´' in esperado and 'EPI’s' in esperado and '“Candidatar-me”' in esperado   # entidades viram caracteres
+    assert '\n- Ensino secundário geral (12ª classe);\n- Alto sentido de responsabilidade;' in esperado                  # listas -> '- '
+    assert limpar_texto(esperado) == esperado                           # idempotente
+    assert not tem_html(esperado.replace('“', '').replace('”', '').replace('’', ''))
+
+
+def test_limpar_texto_nao_estraga_texto_normal():
+    t = 'Idade < 30 anos\n- Ensino secundário\nSalário: 15 000 MZN & subsídio <3'
+    assert limpar_texto(t) == t
+    assert limpar_linha('  Supervisor &#8211; Limpeza &amp; Higiene  ') == 'Supervisor – Limpeza & Higiene'
+    assert limpar_linha('</h3>') == '' and limpar_linha('<ul>') == '' and limpar_linha('<li>Item;</li>') == 'Item;'
+
+
+def test_jsonld_com_html_em_entidades_nao_vaza_para_o_texto():
+    """O caso real: corpo HTML curto + JSON-LD cuja `description` traz o post inteiro com tags codificadas (&lt;div&gt;…)."""
+    page = fx.pagina('Supervisor de Limpeza - Imovisa', '<p>Ver abaixo.</p>', extra_head=_ld(_h.escape(fx.IMOVISA_HTML, quote=False)))
+    r = detalhe('https://site.co.mz/2026/11/supervisor-de-limpeza.html', page)
+    assert r['vaga_ok']
+    for lixo in _SUJEIRA:
+        assert lixo not in r['texto'], lixo
+    e, _ = montar_entrada(fonte_id='s', url='https://site.co.mz/2026/11/supervisor-de-limpeza.html', key='k', hash_=r['hash'], texto=r['texto'], titulo=r['titulo'], cat=CAT, jp=r['jp'])
+    v = e['vaga']
+    assert v['requisitos'] == ['Ensino secundário geral (12ª classe);'.rstrip(';'), 'Alto sentido de responsabilidade', 'Conhecimentos de trabalhos em altura (com certificação será preferencial)']
+    assert len(v['funcoes']) == 2 and v['funcoes'][1].endswith('EPI’s apropriados')
+    for campo in ('descricao', 'titulo', 'entidade', 'notas'):
+        assert not tem_html((v.get(campo) or '').replace('“', '').replace('”', '').replace('’', '')), campo
+    for lista in (v['requisitos'], v['funcoes']):
+        assert all(len(x) >= 3 and '<' not in x for x in lista)
+    assert all('<' not in (d.get('citacao') or '') for d in v['docs'])
+
+
+def test_corpo_html_ignora_blocos_de_anuncio_e_banners():
+    page = fx.pagina('Supervisor de Limpeza - Imovisa', fx.IMOVISA_HTML)
+    r = detalhe('https://site.co.mz/2026/11/supervisor-de-limpeza.html', page)
+    for lixo in _SUJEIRA:
+        assert lixo not in r['texto'], lixo
+    assert 'Supervisionar as actividades de limpeza' in r['texto'] and '\n- Alto sentido de responsabilidade;' in r['texto']
+
+
+def test_mesmo_texto_venha_do_jsonld_ou_do_corpo():
+    a = detalhe('https://site.co.mz/2026/11/x.html', fx.pagina('Supervisor de Limpeza - Imovisa', '<p>Ver abaixo.</p>', extra_head=_ld(_h.escape(fx.IMOVISA_HTML, quote=False))))
+    b = detalhe('https://site.co.mz/2026/11/x.html', fx.pagina('Supervisor de Limpeza - Imovisa', fx.IMOVISA_HTML))
+    assert limpar_texto(a['texto']) == limpar_texto(b['texto'])      # mesmo conteúdo útil, venha do JSON-LD ou do corpo

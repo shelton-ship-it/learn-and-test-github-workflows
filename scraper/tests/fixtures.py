@@ -48,3 +48,45 @@ def listagem(posts, older=None):
     cards = "".join(f'<article class="post"><h2 class="post-title"><a href="{u}">{t}</a></h2></article>' for u, t in posts)
     nxt = f'<a class="blog-pager-older-link" href="{older}">Mais antigos</a>' if older else ""
     return f'<!doctype html><html><head><meta charset="utf-8"><title>Vagas MZ</title></head><body><nav><a href="/sobre">Sobre</a></nav><main>{cards}</main>{nxt}</body></html>'
+
+
+# ── regressão «HTML cru nas vagas» (aviso real da Imovisa, via JSON-LD com o HTML codificado em entidades) ─────────────────
+BANNER_ANUNCIO = """<div class='code-block code-block-8' style='margin: 8px auto; text-align: center; display: block; clear: both;'>
+<style>
+.cais-social-banner { font-family: inherit; background: #ffffff; border-left: 4px solid #ff6b00; }
+.cais-social-btn { color: #ffffff !important; }
+</style>
+<div class="cais-social-banner"><div class="cais-social-text">Receba novas vagas <strong>grátis e em tempo real</strong></div>
+<div class="cais-social-actions"><a href="https://whatsapp.com/channel/x" class="cais-social-btn" target="_blank"><svg viewBox="0 0 24 24"><path d="M17.472 14.382"/></svg>WhatsApp</a>
+<a href="https://t.me/sovagasmz" class="cais-social-btn">Telegram</a></div></div></div>"""
+
+IMOVISA_ARTIGO = """<article>
+<h2>IMOVISA IMOBILIÁRIA DE MOÇAMBIQUE, SA</h2>
+<h3>CANDIDATURA EXTERNA</h3>
+<p><strong>Aviso nº 35/RH/2027</strong></p>
+<p><em>&#8220; Você pode ser quem precisamos´´</em></p><div class='code-block code-block-6 ai-viewport-2 ai-viewport-3' style='margin: 8px auto;'>
+</div>
+<h3>Assunto: Supervisor de Limpeza</h3>
+<p>Informamos que entre os dias 23 de Novembro a 05 de Dezembro de 2026 decorrerá o recrutamento para vaga de Supervisor de Limpeza.</p><div class='ai-viewports ai-viewport-2 ai-insert-13-86269037' data-insertion-position='prepend' data-code='PGRpdiBjbGFzcz0nY29kZS1ibG9jayBjb2RlLWJsb2NrLTEzJz4=' data-block='13'></div>
+<h3>Missão da função</h3>
+<p>Supervisionar as actividades de limpeza e higienização.</p>
+<h3>Requisitos Comuns:</h3>
+<ul>
+<li>Ensino secundário geral (12ª classe);</li>
+<li>Alto sentido de responsabilidade;</li>
+<li>Conhecimentos de trabalhos em altura (com certificação será preferencial);</li>
+</ul>
+<h3>Responsabilidades:</h3>
+<ul>
+<li>Realizar reuniões diárias e semanais de sensibilização e coordenação de actividades com as equipas;</li>
+<li>Garantir a segurança e higiene no trabalho, assegurando que todos utilizem os EPI&#8217;s apropriados;</li>
+</ul>
+<h3>Candidatura</h3>
+<p>A candidatura deverá ser enviada para o e-mail indicado no botão &#8220;Candidatar-me&#8221; abaixo.</p>
+<p><strong>Periodo de candidatura:</strong> 23 de Novembro a 04 de Dezembro de 2026</p>
+<p>Com os melhores cumprimentos,</p>
+<p><strong>A Direcção de Recursos Humanos</strong></p>
+</article>
+<!-- CONTENT END 2 -->"""
+
+IMOVISA_HTML = BANNER_ANUNCIO + "\n" + IMOVISA_ARTIGO

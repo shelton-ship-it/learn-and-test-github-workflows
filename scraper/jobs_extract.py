@@ -14,6 +14,7 @@ import urllib.parse
 from datetime import date, datetime, timedelta, timezone
 
 from .extract import _in_chrome
+from .texto_limpo import DROP_CLASS, limpar_linha, limpar_texto
 
 MAPUTO = timezone(timedelta(hours=2))      # Moçambique: UTC+2, sem hora de verão
 
@@ -28,7 +29,7 @@ def norm(s):
 # Sobe este número SEMPRE que o extractor passar a tirar do anúncio algo que antes não tirava (descrição, requisitos, funções…).
 # Entra no hash: todas as vagas já vistas passam a "changed" no worker e são reenviadas com os campos novos.
 # Sem isto, uma vaga cujo texto não mudou fica "unchanged" para sempre e nunca recebe os dados novos.
-EXTRATOR_VERSAO = 'secoes-v4'
+EXTRATOR_VERSAO = 'secoes-v5'     # v5: texto sem HTML (JSON-LD codificado em entidades, blocos de anúncios/banners)
 
 
 def content_hash(text):
@@ -82,16 +83,13 @@ def jobposting(sel):
         local = _s(addr.get('addressRegion') or addr.get('addressLocality'))
     elif isinstance(addr, str):
         local = _s(addr)
-    desc = node.get('description') or ''
-    if '<' in desc:
-        desc = re.sub(r'<\s*(br|/p|/li|/div)\s*/?>', '\n', desc, flags=re.I)
-        desc = re.sub(r'<[^>]+>', ' ', desc)
+    desc = limpar_texto(node.get('description') or '')      # HTML literal OU em entidades (&lt;div&gt;): nunca chega ao texto
     return {
         'title': _s(node.get('title')), 'entidade': _s(node.get('hiringOrganization')), 'local': local or None,
         'posted': parse_iso_ms(node.get('datePosted')), 'valid_through': parse_iso_ms(node.get('validThrough')),
         'employment': _s(node.get('employmentType')), 'education': _s(node.get('educationRequirements')),
         'experience': _s(node.get('experienceRequirements')),
-        'description': re.sub(r'[ \t]+', ' ', _html.unescape(desc)).strip(),
+        'description': desc,
     }
 
 
@@ -195,9 +193,18 @@ def _render(el):
     """Texto de um elemento lxml com quebras de linha nos blocos e '- ' nos itens de lista."""
     import copy
     el = copy.deepcopy(el)
-    for bad in [e for e in el.iter() if isinstance(e.tag, str) and (e.tag in _DROP)]:
+    def _lixo(e):
+        return e.tag in _DROP or bool(DROP_CLASS.search(e.get('class') or '') or DROP_CLASS.search(e.get('id') or '') or e.get('data-code') is not None)
+    for bad in [e for e in el.iter() if isinstance(e.tag, str) and _lixo(e)]:
         if bad.getparent() is not None:
-            bad.getparent().remove(bad)
+            par = bad.getparent()
+            if bad.tail:                                        # remove() leva o 'tail' consigo: preserva-o
+                prev = bad.getprevious()
+                if prev is not None:
+                    prev.tail = (prev.tail or '') + bad.tail
+                else:
+                    par.text = (par.text or '') + bad.tail
+            par.remove(bad)
     for e in el.iter():
         if not isinstance(e.tag, str):
             continue
@@ -213,6 +220,7 @@ def _render(el):
             e.tail = '\n' + (e.tail or '')
     txt = ''.join(el.itertext())
     txt = _html.unescape(txt).replace('\xa0', ' ')
+    txt = limpar_texto(txt) if ('<' in txt or '&' in txt) else txt         # rede de segurança: HTML que tenha sobrado como texto
     lines = [re.sub(r'[ \t]+', ' ', l).strip(' |') for l in txt.split('\n')]
     out, vazio = [], 0
     for l in lines:

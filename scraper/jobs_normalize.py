@@ -9,6 +9,7 @@ import json
 import re
 from pathlib import Path
 
+from .texto_limpo import limpar_linha, limpar_texto
 from .jobs_extract import canal_do_texto, entidade_do_texto, iso, norm, provincia_do_texto, prazo_do_texto, sigla_de, tipo_da_vaga
 
 SEED = Path(__file__).parent / 'data' / 'doc_catalog.seed.json'
@@ -233,7 +234,8 @@ def montar_entrada(*, fonte_id, url, key, hash_, texto, titulo, cat, cfg=None, j
     e baixa a confiança (a API deixa em revisão)."""
     cfg = cfg or {}
     avisos = []
-    titulo = html.unescape(titulo or '').strip()            # "&#8211;" nunca chega ao catálogo
+    titulo = limpar_linha(titulo)                           # "&#8211;" e tags nunca chegam ao catálogo
+    texto = limpar_texto(texto)                             # idempotente: texto já limpo passa igual
     tv = tipo_da_vaga(f'{titulo}\n{texto}', cfg.get('kind_hint'))
     if tv.get('sem_evidencia'):
         avisos.append('tipo (concurso/privada) sem evidência no texto: usado o configurado/omissão')
@@ -301,6 +303,8 @@ def montar_entrada(*, fonte_id, url, key, hash_, texto, titulo, cat, cfg=None, j
         vaga['notas'] = ' '.join(notas)[:1000]
     sec = secoes_do_texto(texto)
     for k in ('descricao', 'requisitos', 'funcoes'):
+        if k != 'descricao':
+            sec[k] = [x for x in (limpar_linha(i, 10000) for i in sec[k]) if len(x) >= 3]
         if sec[k]:
             vaga[k] = sec[k]
 

@@ -14,6 +14,7 @@ from parsel import Selector
 
 from .. import classify_vagas
 from ..extract import _in_chrome
+from ..texto_limpo import limpar_linha, limpar_texto
 from ..jobs_extract import EXTRATOR_VERSAO, anexos, content_hash, corpo, jobposting, ld_nodes, parse_iso_ms
 from .generic import Entry, GenericAdapter, canonical
 
@@ -149,6 +150,8 @@ class JobsAdapter(GenericAdapter):
         texto, cont = corpo(sel, self.detail_cfg.get('body_selector'))
         if jp and len(texto) < 200 and len(jp['description']) > len(texto):      # corpo HTML vazio/curto, mas o JSON-LD traz a descrição
             texto = jp['description']
+        texto = limpar_texto(texto)                                     # garantia final: o que segue nunca contém HTML
+        titulo = limpar_linha(titulo) or titulo
         host = urllib.parse.urlsplit(response.url).netloc.lower()
         pub = self._publicado(sel)
         md = {'title': titulo, 'description': texto[:300] or None, 'year': None, 'tags': [], 'subcategory': None, 'thumb': None, 'terms': [], 'directors': [],
