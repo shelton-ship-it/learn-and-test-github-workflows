@@ -57,19 +57,8 @@ class JobsJob(Job):
         for b in batch:
             (validos.append(b) if b['rec'].get('vaga_ok') else falhou(b, self._porque_falha(b['rec'])))
 
-        estados = {}
-        for part in chunks(validos, 50):
-            for r in self.worker.resolve_doc(sid, [{'content_key': b['key'], 'hash': b['rec']['hash'], 'url': b['detail_url']} for b in part]):
-                estados[r['content_key']] = r
-
-        a_enviar = []
-        for b in validos:
-            est = (estados.get(b['key']) or {}).get('estado', 'new')
-            if est == 'unchanged':
-                self.counts['duplicates'] += 1
-                commits.append({'content_key': b['key'], 'detail_url': b['detail_url'], 'state': 'processed', 'content_hash': b['rec']['hash'], 'title': b['rec']['titulo'][:300]})
-            else:
-                a_enviar.append((b, est))
+        # Sem trava de "unchanged": todas as vagas válidas são (re)enviadas à API. As fontes são de confiança.
+        a_enviar = [(b, 'new') for b in validos]
 
         infra, erros = set(), {}
         entradas = {b['key']: self._entrada(b)[0] for b, _ in a_enviar}

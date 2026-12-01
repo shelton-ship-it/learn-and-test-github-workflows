@@ -14,7 +14,7 @@ from parsel import Selector
 
 from .. import classify_vagas
 from ..extract import _in_chrome
-from ..jobs_extract import anexos, content_hash, corpo, jobposting, ld_nodes, parse_iso_ms
+from ..jobs_extract import EXTRATOR_VERSAO, anexos, content_hash, corpo, jobposting, ld_nodes, parse_iso_ms
 from .generic import Entry, GenericAdapter, canonical
 
 _TITULO_CSS = ('h1.post-title', 'h1.entry-title', '.post-title', 'h1')
@@ -155,7 +155,7 @@ class JobsAdapter(GenericAdapter):
               'cast': [], 'published_at': pub, 'fields': {}, 'provenance': {'title': t_origem}, 'site': {'name': site}, 'year_candidates': {}}
         rec = {'magnets': [], 'labels': {}, 'groups': {}, 'metadata': md,
                'vaga_ok': bool(titulo and len(texto) >= 200), 'texto': texto, 'titulo': titulo, 'jp': jp, 'publicado_ms': pub, 'site': site, 'host': host,
-               'hash': content_hash(f'{titulo or ""}\n{texto}'),
+               'hash': content_hash(f'{EXTRATOR_VERSAO}\n{titulo or ""}\n{texto}'),
                'anexos': anexos(cont, response.url) if self.detail_cfg.get('attachments', True) else []}
         md['_texto'] = texto                                            # lido por page_verdict
         return rec

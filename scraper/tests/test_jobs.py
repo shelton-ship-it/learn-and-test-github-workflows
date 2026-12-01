@@ -165,3 +165,12 @@ def test_requisitos_ditos_em_prosa_e_funcoes_em_lista():
     assert f['funcoes'] == ['Atender clientes', 'Arquivar documentos']      # pára no título seguinte
     assert f['requisitos'] == ['12.ª classe']
     assert secoes_do_texto('Sem nada de especial aqui.')['requisitos'] == []
+
+
+def test_hash_inclui_a_versao_do_extractor():
+    """Vagas já vistas só são reenviadas (com descrição/requisitos/funções) se o hash mudar quando o extractor evolui."""
+    r = detalhe(AT_URL, at_html())
+    sem_versao = jx.content_hash(f"{r['titulo']}\n{r['texto']}")
+    assert jx.EXTRATOR_VERSAO and r['hash'] != sem_versao                   # a versão faz parte do hash
+    assert r['hash'] == jx.content_hash(f"{jx.EXTRATOR_VERSAO}\n{r['titulo']}\n{r['texto']}")
+    assert r['hash'] == detalhe(AT_URL, at_html())['hash']                   # e continua estável para o mesmo anúncio

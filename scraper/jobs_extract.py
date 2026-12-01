@@ -25,6 +25,12 @@ def norm(s):
 
 
 # ── hash de conteúdo ────────────────────────────────────────────────────────────────────────────────────────────
+# Sobe este número SEMPRE que o extractor passar a tirar do anúncio algo que antes não tirava (descrição, requisitos, funções…).
+# Entra no hash: todas as vagas já vistas passam a "changed" no worker e são reenviadas com os campos novos.
+# Sem isto, uma vaga cujo texto não mudou fica "unchanged" para sempre e nunca recebe os dados novos.
+EXTRATOR_VERSAO = 'secoes-v2'
+
+
 def content_hash(text):
     """Estável perante espaços/maiúsculas/acentos; muda quando muda uma palavra ou um número (prazo, documento)."""
     return hashlib.sha256(norm(text).encode()).hexdigest()[:32]
