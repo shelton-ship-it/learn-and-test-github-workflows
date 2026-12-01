@@ -28,7 +28,7 @@ def norm(s):
 # Sobe este número SEMPRE que o extractor passar a tirar do anúncio algo que antes não tirava (descrição, requisitos, funções…).
 # Entra no hash: todas as vagas já vistas passam a "changed" no worker e são reenviadas com os campos novos.
 # Sem isto, uma vaga cujo texto não mudou fica "unchanged" para sempre e nunca recebe os dados novos.
-EXTRATOR_VERSAO = 'secoes-v2'
+EXTRATOR_VERSAO = 'secoes-v4'
 
 
 def content_hash(text):

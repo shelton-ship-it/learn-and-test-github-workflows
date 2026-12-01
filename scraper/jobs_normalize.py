@@ -137,28 +137,66 @@ def extrair_docs(texto, cat):
 
 
 # ── dados completos do aviso: o site é a casa da vaga, ninguém deve ter de ir à página de origem para a perceber ──────────────
-_CAB_REQ = re.compile(r'^(requisitos?( de admissao| gerais| especificos| de candidatura| minimos| do candidato)?|perfil( do candidato| pretendido| desejado)?|habilitacoes( literarias| academicas)?( e experiencia)?|qualificacoes|condicoes de (admissao|candidatura)|o que (procuramos|exigimos))\b')
-_CAB_FUN = re.compile(r'^(principais )?(funcoes|responsabilidades|atribuicoes|tarefas|deveres)\b|^descricao d[ae]s? (funcoes|tarefas)|^o que (vai|vais|ira) fazer')
-_CAB_OUTRA = re.compile(r'^(documentos?\b|documentacao|como (se )?(candidat|submeter|apresent)|forma de|modo de|prazo|criterios?|metodo|observac|contactos?|local de|disposico|notas?\b|avaliac|selecc?ao|beneficios|oferecemos|sobre\b|descricao|requisitos?\b|perfil|habilitac|qualificac|condicoes|funcoes|responsabilidades|atribuicoes|tarefas|deveres|principais)')
+_CAB_REQ = re.compile(r'^(requisitos?( de admissao| gerais| especificos| de candidatura| minimos| do candidato)?|perfil( do candidato| pretendido| desejado)?|habilitacoes( literarias| academicas)?( e experiencia)?|qualificacoes|condicoes de (admissao|candidatura)|o que (procuramos|exigimos|precisamos|necessitamos|precisas|esperamos)|pre-?requisitos|exigencias|competencias( e habilidades| tecnicas| requeridas)?|habilidades( requeridas)?|formacao( e experiencia| academica)?|experiencia( profissional| requerida| minima)?|conhecimentos|quem procuramos|candidato ideal|o candidato (deve|devera|ideal)|requirements?|qualifications?|skills( and experience)?|what you(.ll)? (need|bring)|who you are|minimum requirements?|essential criteria)\b')
+_CAB_FUN = re.compile(r'^(principais )?(funcoes|responsabilidades|atribuicoes|tarefas|deveres)\b|^(resumo|sumario) d[ae]s? (principais )?(funcoes|responsabilidades|tarefas|atribuicoes|actividades|atividades)|^(principais )?(actividades|atividades)\b|^descricao d[ae]s? (funcoes|tarefas|actividades|atividades)|^descricao d[ao] (cargo|posto|funcao|trabalho)|^(funcoes|deveres|tarefas) e (responsabilidades|deveres|tarefas|atribuicoes)|^o que (vai|vais|ira|iras) fazer|^no (seu|teu) dia a dia|^(key )?(responsibilities|duties)\b|^job (description|duties)|^what you(.ll)? (do|will do)|^your role|^principais deveres|^a funcao (inclui|compreende)')
+_CAB_OUTRA = re.compile(r'^(documentos?\b|documentacao|como (se )?(candidat|submeter|apresent)|forma de|modo de|prazo|criterios?|metodo|observac|contactos?|local de|disposico|notas?\b|avaliac|selecc?ao|beneficios|oferecemos|sobre\b|descricao|requisitos?\b|perfil|habilitac|qualificac|condicoes|funcoes|responsabilidades|atribuicoes|tarefas|deveres|principais|objectiv|objetiv|resumo|sumario|submissao|candidaturas?\b|data limite|envio d|competencias|habilidades|formacao|experiencia|conhecimentos|actividades|atividades|about|how to apply|what we offer|benefits|requirements?|qualifications?|responsibilities|duties|skills)')
 _PONTO = re.compile(r'^\s*(?:[-•*·]|\(?[a-z0-9]{1,2}[).]|\d+\s*[-–])\s+')
-_PROSA = {'req': re.compile(r'\brequisitos?\b[^:]{0,40}:\s*(\S.{3,350})$'), 'fun': re.compile(r'\b(funcoes|responsabilidades|atribuicoes)\b[^:]{0,40}:\s*(\S.{3,350})$')}
+_PROSA = {'req': re.compile(r'\brequisitos?\b[^:]{0,40}:\s*(\S.{3,10000})$'), 'fun': re.compile(r'\b(funcoes|responsabilidades|atribuicoes)\b[^:]{0,40}:\s*(\S.{3,10000})$')}
 
 
 def _item_limpo(l):
-    return _PONTO.sub('', l).strip(' \t;,.-•*·')[:400]
+    return _PONTO.sub('', l).strip(' \t;,.-•*·')[:10000]
 
 
-def _lista_apos(linhas, cab, prosa, max_itens=40):
+_KW_REQ = re.compile(r'\b(requisitos?|habilidades|competencias|qualificacoes|exigencias|requirements?|qualifications?|perfil|habilitacoes)\b')
+_KW_FUN = re.compile(r'\b(funcoes|responsabilidades|atribuicoes|tarefas|deveres|actividades|atividades|responsibilities|duties)\b')
+
+
+def _titulo_com_palavra(l, kw, n):
+    """Título que CONTÉM a palavra em qualquer sítio (início, meio ou fim): «Principais Requisitos», «Funções e Requisitos do Cargo»…
+    Para não confundir com um ponto da lista («Capacidade de executar tarefas variadas»), só vale se a linha for curta, sem pontuação final
+    e escrita como título (todas as palavras com maiúscula) ou terminar em «:»."""
+    if _PONTO.match(l) or len(l) > 90 or not kw.search(n):
+        return False
+    f = l.rstrip()
+    if f.endswith(':'):
+        return True
+    if f[-1:] in ';,.' or len(f.split()) > 8:
+        return False
+    if re.search(r'\s[–—-]\s', f) and kw.search(norm(re.split(r'\s[–—-]\s', f)[-1])):
+        return True                                     # «O que deve cumprir – Requisitos»
+    return all(w[0].isupper() for w in f.split() if len(w) > 3 and w[0].isalpha())
+
+
+def _eh_cabecalho(l, n):
+    """Linha sem marcador que abre outra secção. Uma linha que acaba em ; , . é um ponto da lista (ex.: «Habilitação para condução de motociclos;»),
+    não um título; sem pontuação final só conta como título se for curta (até 5 palavras) ou acabar em «:»."""
+    if _titulo_com_palavra(l, _KW_REQ, n) or _titulo_com_palavra(l, _KW_FUN, n):
+        return True
+    if not _PONTO.match(l) and len(l) <= 90 and l.isupper() and len(l) >= 6 and l.rstrip()[-1:] not in ';,.':
+        return True                                     # linha toda em MAIÚSCULAS = título de outra secção
+    if _PONTO.match(l) or len(l) > 90 or not _CAB_OUTRA.match(n):
+        return False
+    f = l.rstrip()
+    if f.endswith(':'):
+        return True
+    if f[-1:] in ';,.':
+        return False
+    return len(f.split()) <= 5
+
+
+def _lista_apos(linhas, cab, prosa, max_itens=200):
+    kw = _KW_REQ if cab is _CAB_REQ else _KW_FUN
     """Itens que seguem um título ("Requisitos", "Funções"…) até ao título seguinte. Também apanha a forma em prosa
     "…os requisitos de admissão: 12.ª classe…" (o resto da linha, depois dos dois pontos, vale como um item)."""
     for i, l in enumerate(linhas):
         n = norm(l)
         itens = []
-        if cab.match(n) and (len(l) <= 90 or ':' in l[:70]):
+        if (cab.match(n) and (len(l) <= 90 or ':' in l[:70])) or _titulo_com_palavra(l, kw, n):
             resto = l.split(':', 1)[1].strip() if ':' in l[:90] else ''
             if len(resto) >= 4:
                 itens.append(_item_limpo(resto))
-        elif len(l) <= 420 and prosa.search(n) and ':' in l:
+        elif len(l) <= 10000 and prosa.search(n) and ':' in l:
             it = _item_limpo(l.split(':', 1)[1])
             if it:
                 return [it]
@@ -167,7 +205,7 @@ def _lista_apos(linhas, cab, prosa, max_itens=40):
             continue
         for lj in linhas[i + 1:i + 41]:
             nj = norm(lj)
-            if not _PONTO.match(lj) and _CAB_OUTRA.match(nj) and len(lj) <= 90:
+            if _eh_cabecalho(lj, nj):
                 break
             if not _PONTO.match(lj) and len(lj) > 300 and itens:
                 break                                   # um parágrafo longo depois de uma lista já é outra coisa
@@ -182,7 +220,7 @@ def _lista_apos(linhas, cab, prosa, max_itens=40):
     return []
 
 
-def secoes_do_texto(texto, max_descricao=20000):
+def secoes_do_texto(texto, max_descricao=100000):
     """-> {'descricao': texto limpo do aviso (um parágrafo por linha), 'requisitos': [...], 'funcoes': [...]}. Só o que o aviso diz:
     nada é inventado, e o que não se reconhece fica fora (a descrição completa cobre tudo o resto)."""
     linhas = [re.sub(r'[ \t]+', ' ', l).strip() for l in (texto or '').replace('\r', '').split('\n')]
